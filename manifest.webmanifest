@@ -1,0 +1,21 @@
+{
+  "name": "برنامه‌ریز هفتگی مطالعه",
+  "short_name": "برنامه هفتگی",
+  "description": "برنامه‌ریزی هفتگی و روزانه مطالعه با همگام‌سازی خودکار",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "fa",
+  "theme_color": "#FAF7F2",
+  "background_color": "#FAF7F2",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
