@@ -1,6 +1,6 @@
 {
-  "name": "برنامه‌ریز هفتگی مطالعه",
-  "short_name": "برنامه هفتگی",
+  "name": "Planner",
+  "short_name": "Planner",
   "description": "برنامه‌ریزی هفتگی و روزانه مطالعه با همگام‌سازی خودکار",
   "start_url": "./",
   "scope": "./",
