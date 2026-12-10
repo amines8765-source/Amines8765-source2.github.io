@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weekly-planner-v8';
+const CACHE_NAME = 'weekly-planner-v9';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

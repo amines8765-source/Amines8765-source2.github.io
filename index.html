@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <style>
     :root,
     [data-mode="light"] {
@@ -1117,7 +1118,7 @@
   <script>
     (function () {
       const STORAGE_KEY = 'soft_weekly_planner_v1';
-      const SUPABASE_URL = 'https://vaflxqvdzkjqomxonroh.supabase.co/rest/v1/planner_state';
+      const SUPABASE_URL = 'https://vaflxqvdzkjqomxonroh.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_3SIyRwhNPXpm8DytHxGV9Q_nqRLFnrP';
       const SYNC_ROW_ID = 'amins_study_plan';
 
@@ -1627,15 +1628,12 @@
         }, 650);
       }
 
-      function supabaseHeaders(extra) {
-        const h = {
-          'apikey': SUPABASE_KEY,
-          'Content-Type': 'application/json'
-        };
-        if (SUPABASE_KEY.startsWith('eyJ')) {
-          h['Authorization'] = 'Bearer ' + SUPABASE_KEY;
+      let sbClient = null;
+      function getSupabase() {
+        if (!sbClient && window.supabase && typeof window.supabase.createClient === 'function') {
+          sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         }
-        return Object.assign(h, extra || {});
+        return sbClient;
       }
 
       async function pushToCloud() {
@@ -1643,20 +1641,23 @@
           flashStatus('ذخیره محلی (آفلاین)');
           return;
         }
+        const sb = getSupabase();
+        if (!sb) {
+          flashStatus('ذخیره محلی');
+          return;
+        }
         try {
-          const res = await fetch(SUPABASE_URL + '?on_conflict=id', {
-            method: 'POST',
-            headers: supabaseHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-            body: JSON.stringify({
+          const { error } = await sb
+            .from('planner_state')
+            .upsert({
               id: SYNC_ROW_ID,
               data: appData,
               updated_at: new Date(appData.lastModified || Date.now()).toISOString()
-            })
-          });
-          if (res.ok) {
+            }, { onConflict: 'id' });
+          if (!error) {
             flashStatus('همگام‌سازی ابری شد ✓');
           } else {
-            flashStatus('ذخیره محلی (خطای سرور)');
+            flashStatus('خطای ارسال: ' + (error.code || error.message || 'سرور'));
           }
         } catch (e) {
           flashStatus('ذخیره محلی (بدون اتصال)');
@@ -1669,17 +1670,22 @@
           if (manual) flashStatus('اینترنت متصل نیست');
           return;
         }
+        const sb = getSupabase();
+        if (!sb) {
+          if (manual) flashStatus('کلاینت ابر لود نشد');
+          return;
+        }
         isSyncing = true;
         try {
-          const res = await fetch(
-            SUPABASE_URL + '?id=eq.' + encodeURIComponent(SYNC_ROW_ID) + '&select=data,updated_at',
-            { method: 'GET', headers: supabaseHeaders() }
-          );
-          if (!res.ok) {
-            if (manual) flashStatus('خطا در دریافت از ابر');
+          const { data: rows, error } = await sb
+            .from('planner_state')
+            .select('data, updated_at')
+            .eq('id', SYNC_ROW_ID);
+
+          if (error) {
+            if (manual) flashStatus('خطای ابر: ' + (error.code || error.message || 'دسترسی'));
             return;
           }
-          const rows = await res.json();
           if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
             const cloudData = rows[0].data;
             const cloudTs = Number(cloudData.lastModified) || (rows[0].updated_at ? Date.parse(rows[0].updated_at) : 0) || 1;
@@ -1704,9 +1710,7 @@
             } else if (manual) {
               flashStatus('اطلاعات کاملاً همگام است ✓');
             }
-          } else if ((appData.lastModified || 0) > 0) {
-            await pushToCloud();
-          } else if (manual) {
+          } else {
             await pushToCloud();
           }
         } catch (e) {
